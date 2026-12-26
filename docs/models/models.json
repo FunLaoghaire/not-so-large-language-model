@@ -2,53 +2,55 @@
   {
     "file": "context5.bin",
     "context_window": 5,
-    "hidden_neurons": 64,
-    "vocabulary": " !\"'(),-.:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
-    "parameters": 24704,
-    "validation_accuracy": 0.523604544492273,
-    "validation_loss": 1.6684254692130935,
-    "training_characters": 127581,
+    "hidden_neurons": 256,
+    "vocabulary": " !\"'(),-.012345679:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    "parameters": 112457,
+    "validation_accuracy": 0.5775586300988814,
+    "validation_loss": 1.436998217274934,
+    "training_characters": 1358872,
     "books": [
-      "alice"
+      "alice",
+      "looking_glass",
+      "wizard_of_oz",
+      "peter_pan",
+      "wind_in_the_willows",
+      "secret_garden"
     ]
   },
   {
     "file": "context10.bin",
     "context_window": 10,
-    "hidden_neurons": 64,
-    "vocabulary": " !\"'(),-.:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
-    "parameters": 45184,
-    "validation_accuracy": 0.5203303684879288,
-    "validation_loss": 1.6946717816592105,
-    "training_characters": 127581,
+    "hidden_neurons": 256,
+    "vocabulary": " !\"'(),-.012345679:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    "parameters": 205897,
+    "validation_accuracy": 0.5838830604567371,
+    "validation_loss": 1.4421777676204515,
+    "training_characters": 1358872,
     "books": [
-      "alice"
+      "alice",
+      "looking_glass",
+      "wizard_of_oz",
+      "peter_pan",
+      "wind_in_the_willows",
+      "secret_garden"
     ]
   },
   {
     "file": "context20.bin",
     "context_window": 20,
-    "hidden_neurons": 64,
-    "vocabulary": " !\"'(),-.:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
-    "parameters": 86144,
-    "validation_accuracy": 0.4949844588866912,
-    "validation_loss": 1.803315562830028,
-    "training_characters": 127581,
+    "hidden_neurons": 256,
+    "vocabulary": " !\"'(),-.012345679:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    "parameters": 392777,
+    "validation_accuracy": 0.5670115384105873,
+    "validation_loss": 1.5156091281264696,
+    "training_characters": 1358872,
     "books": [
-      "alice"
-    ]
-  },
-  {
-    "file": "context50.bin",
-    "context_window": 50,
-    "hidden_neurons": 64,
-    "vocabulary": " !\"'(),-.:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
-    "parameters": 209024,
-    "validation_accuracy": 0.431473877955543,
-    "validation_loss": 2.1448493103087833,
-    "training_characters": 127581,
-    "books": [
-      "alice"
+      "alice",
+      "looking_glass",
+      "wizard_of_oz",
+      "peter_pan",
+      "wind_in_the_willows",
+      "secret_garden"
     ]
   }
 ]

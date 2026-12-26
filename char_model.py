@@ -520,7 +520,8 @@ def train_model(text_files, context_window, hidden_neurons, batch_size, learning
     print()
     print(f"Validation loss     {first['validation_loss']:.4f} -> {last['validation_loss']:.4f}")
     print(f"Validation accuracy {first['validation_accuracy']:.1%} -> {last['validation_accuracy']:.1%}")
-    if best["epoch"] != last["epoch"]:
+    # A rise of under 1% is just the normal wobble between epochs, so it is not reported.
+    if last["validation_loss"] > best["validation_loss"] * 1.01:
         print(f"Note: validation loss was lowest at epoch {best['epoch']} ({best['validation_loss']:.4f}) "
               f"and has risen since.")
         if last["train_loss"] < best["train_loss"]:
