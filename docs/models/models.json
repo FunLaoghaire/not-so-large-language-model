@@ -52,5 +52,23 @@
       "wind_in_the_willows",
       "secret_garden"
     ]
+  },
+  {
+    "file": "context50.bin",
+    "context_window": 50,
+    "hidden_neurons": 256,
+    "vocabulary": " !\"'(),-.012345679:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    "parameters": 953417,
+    "validation_accuracy": 0.5252146491414035,
+    "validation_loss": 1.782928523406756,
+    "training_characters": 1358872,
+    "books": [
+      "alice",
+      "looking_glass",
+      "wizard_of_oz",
+      "peter_pan",
+      "wind_in_the_willows",
+      "secret_garden"
+    ]
   }
 ]

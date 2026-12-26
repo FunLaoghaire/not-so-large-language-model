@@ -54,5 +54,13 @@
     "train_loss": 1.2529771750589491,
     "validation_loss": 1.5156091281264696,
     "validation_accuracy": 0.5670115384105873
+  },
+  {
+    "context_window": 50,
+    "hidden_neurons": 256,
+    "parameters": 953417,
+    "train_loss": 1.1500221752745956,
+    "validation_loss": 1.782928523406756,
+    "validation_accuracy": 0.5252146491414035
   }
 ]

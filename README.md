@@ -7,6 +7,8 @@ A tiny neural network that predicts the next character.
 This project trains a very small neural network on one novel
 (*Alice's Adventures in Wonderland*) to do one thing: look at the last few
 characters of a piece of text and guess the character that comes next.
+A second set of models, trained on six novels, is what runs on the web page
+(see [section 6](#6-results-of-the-four-model-comparison)).
 
 It exists to be understood, not to be good. Everything is in one Python file,
 [char_model.py](char_model.py), written to be read from top to bottom.
@@ -289,6 +291,9 @@ Before any examples are made, the text is cut in two:
 
 - the first 90% (127,581 characters) is the **training** section;
 - the last 10% (14,176 characters) is the **validation** section.
+
+With several books, each book is cut 90/10 separately and the pieces are
+joined, so the validation section contains the ending of every book.
 
 The model only ever learns from the training section. The validation section
 is text it has never seen, so its score there shows whether it has learned
@@ -642,9 +647,66 @@ Context  50   predicts 'r'    r 45.2%   s 14.5%   d  9.5%   g  7.6%   c  5.5%
 
 The model has read one book. In *Alice*, "ma" is most often followed by `d`
 (mad, made) or `r` (March Hare, marked). It does not know what a cat or a mat
-is. Text from the book itself goes much better: all four models complete
-"...sitting by her sister on the ban" with `d` (60% to 85%), and "The Queen of
-Hear" with `t`.
+is.
+
+Being confident is not the same as being right, even on the book's own text.
+All four models complete "...sitting by her sister on the ban" with `d`, at
+60% to 85%. The book says "bank". Words that recur often do better: the
+context-5 model completes "The Queen of Hear" with `t` at 65%.
+
+### More text: six books
+
+The same four context windows, trained on six novels instead of one: *Alice*,
+*Through the Looking-Glass*, *The Wonderful Wizard of Oz*, *Peter Pan*, *The
+Wind in the Willows* and *The Secret Garden*. That is 1.51 million characters,
+10.7 times as much, with a vocabulary of 73 characters. Each size was trained
+with 64 and with 256 hidden neurons. Other settings are the defaults.
+
+```powershell
+python char_model.py train-all --hidden 256 --tag sixbooks --data data\alice.txt data\looking_glass.txt data\wizard_of_oz.txt data\peter_pan.txt data\wind_in_the_willows.txt data\secret_garden.txt
+```
+
+| Context | Neurons | Parameters | Train loss | Validation loss | Validation accuracy | File size |
+|---|---|---|---|---|---|---|
+| 5 | 64 | 28,169 | 1.5820 | 1.6131 | 53.2% | 116 KB |
+| 10 | 64 | 51,529 | 1.5574 | 1.6038 | 53.6% | 207 KB |
+| 20 | 64 | 98,249 | 1.5469 | 1.6245 | 53.1% | 389 KB |
+| 50 | 64 | 238,409 | 1.5269 | 1.6853 | 51.5% | 937 KB |
+| 5 | 256 | 112,457 | 1.3607 | 1.4370 | 57.8% | 445 KB |
+| 10 | 256 | 205,897 | 1.2954 | 1.4422 | **58.4%** | 810 KB |
+| 20 | 256 | 392,777 | 1.2530 | 1.5156 | 56.7% | 1,540 KB |
+| 50 | 256 | 953,417 | 1.1500 | 1.7829 | 52.5% | 3,730 KB |
+
+Baselines on this validation text: uniform guessing 1.4%, character frequency
+18.6%, bigram 30.0%.
+
+The validation text here is the last 10% of each of the six books, so these
+accuracies are not directly comparable with the *Alice*-only table above.
+The gap between training and validation loss is comparable, and it is the
+clearer measure of overfitting.
+
+What changed:
+
+- **Overfitting shrank.** For context 10 with 64 neurons, the gap between
+  training and validation loss fell from 0.23 to 0.05. For context 50 it fell
+  from 1.02 to 0.16.
+- **More neurons now pay off.** With 256 neurons instead of 64, accuracy rises
+  by 4 to 5 points at context 5, 10 and 20.
+- **The wide window improved most and still loses.** Context 50 with 64
+  neurons went from the worst by nine points to the worst by two.
+- **The largest model overfits again.** Context 50 with 256 neurons has
+  953,417 parameters, close to one per training character. Its validation loss
+  was lowest after epoch 2 (1.614) and rose every epoch after that, to 1.783.
+  More text postponed the problem; it did not remove the cause, which is that
+  this architecture learns every position separately.
+- **"...on the ban"** is now completed as `k` by all four 256-neuron models,
+  at 81% to 92%.
+- **"The cat sat on the ma"** is still not completed as `mat`. `t` reaches the
+  top five for two of the four models (11% and 16%).
+
+Training took far longer: 9 to 40 minutes per model, against 37 to 80 seconds.
+The two sets of four were trained at the same time on one processor, so these
+timings overstate what a single run would take.
 
 ---
 
@@ -675,6 +737,10 @@ python char_model.py summary
 1 with the bigram baseline: both see one character. Find where more context
 stops helping.
 
+*What happened:* context 1 scored 31.7%, matching the bigram baseline (31.8%).
+Context 3 scored 50.7% and context 5 scored 52.4%. Nearly all the benefit
+comes from the first three characters.
+
 **3. Change the number of hidden neurons.**
 ```powershell
 python char_model.py train --context 10 --hidden 16
@@ -683,6 +749,10 @@ python char_model.py train --context 10 --hidden 256
 *Teaches:* capacity. Too few neurons and the model cannot represent the
 patterns (both losses stay high: underfitting). Many neurons and training loss
 drops further, but watch whether validation loss follows.
+
+*What happened:* 16 neurons: 45.6%, with training loss stuck at 1.86. 64
+neurons: 52.0%. 256 neurons: 56.1%, but its validation loss was lowest at
+epoch 7 and rose afterwards while training loss fell to 1.02.
 
 **4. Change the learning rate.**
 ```powershell
@@ -694,6 +764,11 @@ python char_model.py train --context 10 --learning-rate 0.1 --tag lr1
 enough. Too large and the steps overshoot, so the loss jumps about or gets
 stuck at a poor value.
 
+*What happened:* 0.0001 reached 43.1% and was still improving at epoch 10.
+0.001 (the default) reached 52.0%. 0.01 reached 52.5% but its validation loss
+was best at epoch 4. 0.1 never settled: its loss wandered around 2.6 and it
+finished at 31.4%, no better than a model that sees one character.
+
 **5. Change the number of epochs.**
 ```powershell
 python char_model.py train --context 5 --epochs 30 --tag 30epochs
@@ -701,6 +776,10 @@ python char_model.py train --context 5 --epochs 30 --tag 30epochs
 *Teaches:* diminishing returns. Watch the per-epoch lines: improvements shrink,
 and at some point validation loss stops improving while training loss carries
 on.
+
+*What happened:* validation accuracy was 52.4% at epoch 10, 53.8% at epoch 20
+and 54.3% at epoch 30. Validation loss was lowest at epoch 25 (1.618) and had
+begun to rise by epoch 30, while training loss was still falling.
 
 **6. More training data.** Download *Through the Looking-Glass* and train on
 both books:
@@ -719,6 +798,9 @@ combined text, so compare the train/validation *gap* rather than the raw
 validation numbers. `--train-fraction` keeps the validation text unchanged, so
 those numbers compare directly.
 
+*What happened:* these two commands were not run. The six-book results in
+section 6 answer the same question on a larger scale.
+
 **7. Familiar and unfamiliar words.**
 ```powershell
 python char_model.py compare
@@ -728,6 +810,23 @@ Then try `the White Rabb`, `said the Mock Turt`, `Off with her hea` against
 *Teaches:* the model knows the statistics of its training text and nothing
 else. It is confident about words from the book, and vague or wrong about
 words it never saw.
+
+*What happened* (the four *Alice*-only models; top prediction and its
+probability):
+
+| Text | Correct | Context 5 | Context 10 | Context 20 | Context 50 |
+|---|---|---|---|---|---|
+| the White Rabb | i | i 97% | i 92% | i 89% | i 63% |
+| said the Mock Turt | l | l 92% | l 96% | l 96% | l 99% |
+| Off with her hea | d | r 45% (wrong) | d 60% | d 77% | d 86% |
+| the computer progr | a | e 45% (wrong) | e 25% (wrong) | i 37% (wrong) | i 25% (wrong) |
+| my telephone numb | e | l 23% (wrong) | e 45% | e 49% | e 28% |
+| zebra crossi | n | n 31% | n 67% | n 75% | d 30% (wrong) |
+
+"Off with her hea" shows context helping: five characters show only `r hea`,
+which looks like "hear"; ten show "with her". "zebra crossi" shows it hurting:
+the context-50 model's answer changed with unrelated text placed 20 to 50
+characters earlier, a sign that its distant weights have fitted noise.
 
 **8. Generated text from different models.**
 ```powershell
@@ -746,6 +845,9 @@ python char_model.py train --context 50 --hidden 256 --epochs 20 --train-fractio
 text should drive training accuracy very high while validation accuracy falls.
 Then generate from it: it may reproduce fragments of the book.
 
+*What happened:* this command was not run. The context-50 results in section 6
+show the same effect less dramatically.
+
 **10. Temperature.**
 ```powershell
 python char_model.py generate --context 5 --start "Once upon a time" --temperature 0
@@ -757,8 +859,8 @@ python char_model.py generate --context 5 --start "Once upon a time" --temperatu
 you pick from it is a separate decision, and it changes the character of the
 text from repetitive to chaotic.
 
-I ran experiments 1, 8 and 10 as written. The others use options I tested,
-but I have not run each exact command. See section 9.
+Experiments 1 to 5, 7, 8 and 10 were run as written. Experiments 6 and 9 were
+not; for those, the "Teaches" text is what theory predicts.
 
 ---
 
@@ -795,7 +897,7 @@ tokens, then embeddings, then attention, then a transformer.
 
 ## 9. What has and has not been verified
 
-**Run and checked on this laptop (Windows 11, Python 3.13.7, PyTorch 2.14.0 CPU):**
+**Run and checked (Windows 11, Python 3.13.7, PyTorch 2.14.0 CPU):**
 
 - `download`: fetched *Alice* from Project Gutenberg (174,311 bytes).
 - `data`: output inspected. The cleaned text starts at "CHAPTER I. Down the
@@ -812,19 +914,22 @@ tokens, then embeddings, then attention, then a transformer.
   which I then deleted.
 - Experiment 1 (`--epochs 0`): the untrained model gave every character about
   1.8% and stayed at loss 4.15. Also deleted afterwards.
-- Cleaning of a second book (*Through the Looking-Glass*), alone and combined
-  with *Alice*. The file was removed afterwards to keep the project to one
-  training text.
 - The padding measurements in section 5.
+- Experiments 2, 3, 4, 5 and 7 in section 7.
+- Training on six books at two hidden sizes (the second table in section 6).
+- The web page: its JavaScript gives the same top-five probabilities as
+  PyTorch, to four decimal places, for every model on the page across four
+  test inputs. Typing, clicking a letter, generating text and the results
+  table were checked in Chrome on a desktop-width window.
 
 **Not verified:**
 
 - The installation instructions for Python and PyTorch. Both were already
   installed, so I did not run a fresh install.
-- Experiments 2 to 7 and 9 in section 7. I have not trained with
-  `--context 1`, other hidden sizes, other learning rates, 30 epochs or two
-  books, so the outcomes described under "Teaches" for those are what the
-  theory predicts, not results I observed.
+- Experiments 6 and 9 in section 7 were not run as written.
+- The web page at phone width.
+- The six-book models were each trained once. Differences of a point or less
+  between them may not survive a different random seed.
 - Exact reproducibility on another machine or PyTorch version. A fixed seed
   gives repeatable results on one setup; small differences elsewhere are
   normal.
@@ -837,6 +942,8 @@ tokens, then embeddings, then attention, then a transformer.
   PowerShell window it is fine.
 - Typed text is used as-is. The training text uses straight quotes, so curly
   quotes pasted from a word processor count as unknown characters.
+- Three of the five extra books keep a few hundred characters of title page or
+  contents list, because their headings do not match the "CHAPTER I." rule.
 - The default 10 epochs is past the best point for the context-20 and
   context-50 models. The saved model is the one after the final epoch, not the
   best one. That is deliberate, so that overfitting stays visible.
