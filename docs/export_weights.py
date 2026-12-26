@@ -85,6 +85,27 @@ def main():
     (output_folder / "models.json").write_text(json.dumps(entries, indent=2), encoding="utf-8")
     print(f"Wrote models.json describing {len(entries)} model(s)")
 
+    # The results table at the bottom of the page: every saved model with this
+    # tag, whatever its size, whether or not its weights are on the page.
+    suffix = f"_{arguments.tag}.pt" if arguments.tag else ".pt"
+    table = []
+    for model_file in sorted(char_model.MODELS_FOLDER.glob(f"char_model_context*_hidden*{suffix}")):
+        if not arguments.tag and model_file.stem.count("_") != 3:
+            continue                      # untagged export: skip tagged experiment files
+        _, saved = char_model.load_model(model_file)
+        results = saved["results"]
+        table.append({
+            "context_window": saved["context_window"],
+            "hidden_neurons": saved["hidden_neurons"],
+            "parameters": results["trainable_parameters"],
+            "train_loss": results["final_train_loss"],
+            "validation_loss": results["final_validation_loss"],
+            "validation_accuracy": results["final_validation_accuracy"],
+        })
+    table.sort(key=lambda row: (row["hidden_neurons"], row["context_window"]))
+    (output_folder / "results.json").write_text(json.dumps(table, indent=2), encoding="utf-8")
+    print(f"Wrote results.json with {len(table)} row(s)")
+
 
 if __name__ == "__main__":
     main()

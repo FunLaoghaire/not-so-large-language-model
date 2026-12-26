@@ -145,6 +145,15 @@
   .about p { max-width: 68ch; margin: 0 0 12px; }
   .about strong { color: var(--ink); font-weight: 600; }
   .about a { color: var(--accent); }
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 14px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--soft); font-size: 0.82rem; border-bottom: 1px solid var(--line); }
+  tbody tr + tr td { border-top: 1px solid var(--line); }
+  tbody tr.group-start td { border-top: 2px solid var(--line); }
+  tbody tr.best td { background: var(--accent-soft); font-weight: 600; }
+  .hint b { color: var(--ink); font-weight: 600; }
   .error { padding: 14px 16px; border: 2px solid var(--accent); border-radius: 10px; background: var(--card); }
 </style>
 </head>
@@ -185,6 +194,18 @@
   </section>
 
   <section class="about" id="about"></section>
+
+  <section id="results" hidden>
+    <h2>The numbers</h2>
+    <p class="hint">Every version that was trained. <b>Loss</b> measures how surprised the model is by the right answer, so lower is better.
+      <b>Validation</b> means text held back during training, which the model never saw. The versions you can try above are marked &bull;.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sees</th><th>Neurons</th><th>Adjustable numbers</th><th>Train loss</th><th>Validation loss</th><th>Validation accuracy</th></tr></thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
 <script src="model.js"></script>
@@ -327,8 +348,12 @@ function describe() {
   const widest = models.reduce((a, b) => (a.C >= b.C ? a : b));
   const largest = models.reduce((a, b) => (a.entry.parameters >= b.entry.parameters ? a : b));
   const books = best.entry.books.map((book) => BOOK_TITLES[book] || book);
-  const bookCount = books.length === 1 ? "one book" : `${books.length} books`;
-  const characters = Math.round(best.entry.training_characters / 1000).toLocaleString();
+  const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const bookCount = books.length === 1 ? "one book" : `${NUMBER_WORDS[books.length] || books.length} books`;
+  const trainingCharacters = best.entry.training_characters;
+  const characters = trainingCharacters >= 1e6
+    ? `${(trainingCharacters / 1e6).toFixed(1)} million`
+    : `${Math.round(trainingCharacters / 1000)} thousand`;
 
   const lede = document.getElementById("lede");
   lede.replaceChildren(
@@ -343,9 +368,9 @@ function describe() {
   about.replaceChildren(
     paragraph(element("strong", "", "What this is. "),
       `Each model is a neural network with one hidden layer of ${best.H} neurons. The largest has ` +
-      `${largest.entry.parameters.toLocaleString()} adjustable numbers; the models behind today's chatbots have ` +
+      `${largest.entry.parameters.toLocaleString("en-GB")} adjustable numbers; the models behind today's chatbots have ` +
       `billions. It started with random numbers and was trained on a laptop, by being shown ` +
-      `${characters} thousand characters of text and nudged a little whenever it guessed the next one wrong.`),
+      `${characters} characters of text and nudged a little whenever it guessed the next one wrong.`),
     paragraph(element("strong", "", "What it read. "), books.join(", ") + ". Nothing else, ever."),
     paragraph(element("strong", "", "What it knows. "),
       `Which letters tend to follow which, in ${books.length === 1 ? "that book" : "those books"}. ` + "It has no idea what a word is, let alone what one means. " +
@@ -360,6 +385,38 @@ function describe() {
     paragraph(element("strong", "", "Privacy. "), "Nothing you type leaves this page."),
     paragraph(element("strong", "", "How it was made. "), repositoryLink, ".")
   );
+}
+
+// The table at the bottom. It is optional: if results.json is missing, the
+// section simply stays hidden.
+async function showResults() {
+  let rows;
+  try {
+    const response = await fetch("models/results.json");
+    if (!response.ok) return;
+    rows = await response.json();
+  } catch (problem) {
+    return;
+  }
+  if (!rows.length) return;
+  const bestAccuracy = Math.max(...rows.map((row) => row.validation_accuracy));
+  const body = document.getElementById("resultsBody");
+  rows.forEach((row, index) => {
+    const onPage = models.some((model) => model.C === row.context_window && model.H === row.hidden_neurons);
+    const line = element("tr");
+    if (row.validation_accuracy === bestAccuracy) line.classList.add("best");
+    if (index > 0 && rows[index - 1].hidden_neurons !== row.hidden_neurons) line.classList.add("group-start");
+    line.append(
+      element("td", "", `${row.context_window} characters${onPage ? " \u2022" : ""}`),
+      element("td", "", String(row.hidden_neurons)),
+      element("td", "", row.parameters.toLocaleString("en-GB")),
+      element("td", "", row.train_loss.toFixed(3)),
+      element("td", "", row.validation_loss.toFixed(3)),
+      element("td", "", `${(row.validation_accuracy * 100).toFixed(1)}%`)
+    );
+    body.append(line);
+  });
+  document.getElementById("results").hidden = false;
 }
 
 async function start() {
@@ -380,6 +437,7 @@ async function start() {
 
   buildCards();
   describe();
+  showResults();
 
   let bestIndex = 0;
   models.forEach((model, index) => {
