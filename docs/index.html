@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roger's Not-So-Large Language Model</title>
+<meta name="description" content="A very small neural network that guesses the next letter of whatever you type. It runs entirely in your browser.">
+<style>
+  :root {
+    --paper: #f6f1e7;
+    --card: #fffdf8;
+    --ink: #22201c;
+    --soft: #6f695f;
+    --line: #ddd5c5;
+    --accent: #b4442c;
+    --accent-soft: #f0d9cf;
+    --bar: #d9a441;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1b1a17;
+      --card: #24231f;
+      --ink: #ece6d8;
+      --soft: #a39c8d;
+      --line: #3a3832;
+      --accent: #e8866c;
+      --accent-soft: #4a2c23;
+      --bar: #c9963a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 64px; }
+
+  header { margin-bottom: 28px; }
+  .eyebrow { font-family: var(--serif); font-style: italic; font-size: 1.25rem; color: var(--accent); margin: 0; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.08; margin: 2px 0 14px; letter-spacing: -0.01em; }
+  h1 em { color: var(--accent); }
+  .lede { font-size: 1.08rem; color: var(--soft); max-width: 60ch; margin: 0; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  h2 { font-family: var(--serif); font-size: 1.35rem; margin: 40px 0 4px; }
+  .hint { color: var(--soft); font-size: 0.93rem; margin: 0 0 14px; }
+
+  textarea {
+    width: 100%;
+    min-height: 96px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    resize: vertical;
+  }
+  textarea:focus, select:focus, button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+  .examples span { color: var(--soft); font-size: 0.9rem; }
+  button { font: inherit; cursor: pointer; }
+  .chip {
+    padding: 4px 12px;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card-head b { font-family: var(--serif); font-size: 1.1rem; }
+  .card-head small { color: var(--soft); font-size: 0.82rem; white-space: nowrap; }
+  .window {
+    margin: 10px 0 12px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    background: var(--paper);
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+    min-height: 2.6em;
+  }
+  .window .space { color: var(--accent); opacity: 0.55; }
+  .window .empty { color: var(--soft); font-family: var(--sans); font-size: 0.8rem; }
+  .note { color: var(--soft); font-size: 0.82rem; margin: -6px 0 10px; }
+
+  .row { display: grid; grid-template-columns: 44px 1fr 52px; gap: 10px; align-items: center; margin-top: 5px; }
+  .letter {
+    height: 30px;
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .letter:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .row.top .letter { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .track { height: 12px; background: var(--paper); border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; background: var(--bar); border-radius: 6px; transition: width 120ms ease-out; }
+  .row.top .fill { background: var(--accent); }
+  .percent { font-variant-numeric: tabular-nums; font-size: 0.9rem; text-align: right; color: var(--soft); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; margin-bottom: 14px; }
+  .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--soft); }
+  select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  input[type=range] { width: 190px; accent-color: var(--accent); }
+  .primary { padding: 9px 20px; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; }
+  @media (prefers-color-scheme: dark) { .primary { color: #1b1a17; } }
+  .primary:hover { filter: brightness(1.08); }
+  .output {
+    min-height: 5.5em;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 1rem;
+    line-height: 1.6;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .output .typed { color: var(--soft); }
+  .output .made { background: var(--accent-soft); border-radius: 3px; }
+  .output .placeholder { color: var(--soft); font-family: var(--sans); font-size: 0.93rem; }
+
+  .about { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--soft); font-size: 0.95rem; }
+  .about p { max-width: 68ch; margin: 0 0 12px; }
+  .about strong { color: var(--ink); font-weight: 600; }
+  .error { padding: 14px 16px; border: 2px solid var(--accent); border-radius: 10px; background: var(--card); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Roger's</p>
+    <h1><em>Not-So-</em>Large Language Model</h1>
+    <p class="lede" id="lede">Loading the model&hellip;</p>
+  </header>
+
+  <section>
+    <label for="prompt"><h2 style="margin-top:0">Type the start of a sentence</h2></label>
+    <p class="hint">Stop part-way through a word. The model guesses the next letter as you type.</p>
+    <textarea id="prompt" spellcheck="false" autocomplete="off" autocapitalize="off">Alice was beginning to get very tired of sitting by her sister on the ban</textarea>
+    <div class="examples" id="examples"><span>Try:</span></div>
+  </section>
+
+  <section>
+    <h2>What comes next?</h2>
+    <p class="hint">Four versions of the model, each allowed to see a different number of characters. Click a letter to add it to your text.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section>
+    <h2>Let it keep writing</h2>
+    <p class="hint">The model picks a letter, adds it, and guesses again from its own output.</p>
+    <div class="controls">
+      <label>Which model
+        <select id="writer"></select>
+      </label>
+      <label><span>Randomness: <b id="temperatureValue">0.7</b> <span id="temperatureWord"></span></span>
+        <input type="range" id="temperature" min="0" max="1.5" step="0.1" value="0.7">
+      </label>
+      <button class="primary" id="write">Keep writing</button>
+    </div>
+    <div class="output" id="output" aria-live="polite"><span class="placeholder">Press the button and the model will add 200 characters to your text.</span></div>
+  </section>
+
+  <section class="about" id="about"></section>
+</main>
+
+<script src="model.js"></script>
+<script>
+"use strict";
+
+const BOOK_TITLES = {
+  alice: "Alice's Adventures in Wonderland",
+  looking_glass: "Through the Looking-Glass",
+  wizard_of_oz: "The Wonderful Wizard of Oz",
+  peter_pan: "Peter Pan",
+  wind_in_the_willows: "The Wind in the Willows",
+  secret_garden: "The Secret Garden",
+};
+const EXAMPLES = ["The cat sat on the ma", "Off with her hea", "said the White Rabb", "Once upon a ti", "I love pizza and choco"];
+const GENERATED_LENGTH = 200;
+
+const promptBox = document.getElementById("prompt");
+const cardsBox = document.getElementById("cards");
+const writerSelect = document.getElementById("writer");
+const temperatureSlider = document.getElementById("temperature");
+const outputBox = document.getElementById("output");
+const writeButton = document.getElementById("write");
+
+let models = [];
+let writingTimer = null;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function showCharacter(character) {
+  return character === " " ? "\u2423" : character;   // draw a space as a visible mark
+}
+
+function currentText() {
+  return normaliseText(promptBox.value);
+}
+
+// ---- The four prediction cards ---------------------------------------------
+
+function buildCards() {
+  cardsBox.replaceChildren();
+  for (const model of models) {
+    const card = element("div", "card");
+    const head = element("div", "card-head");
+    head.append(element("b", "", `Sees ${model.C} characters`),
+                element("small", "", `right ${Math.round(model.entry.validation_accuracy * 100)}% of the time`));
+    model.windowBox = element("div", "window");
+    model.noteBox = element("div", "note");
+    card.append(head, model.windowBox, model.noteBox);
+    model.rows = [];
+    for (let i = 0; i < 5; i++) {
+      const row = element("div", i === 0 ? "row top" : "row");
+      const letter = element("button", "letter");
+      letter.type = "button";
+      const track = element("div", "track");
+      const fill = element("div", "fill");
+      track.append(fill);
+      const percent = element("span", "percent");
+      row.append(letter, track, percent);
+      letter.addEventListener("click", () => {
+        promptBox.value += letter.dataset.character;
+        update();
+      });
+      card.append(row);
+      model.rows.push({ letter, fill, percent });
+    }
+    cardsBox.append(card);
+  }
+}
+
+function update() {
+  const text = currentText();
+  for (const model of models) {
+    const result = predict(model, text);
+
+    model.windowBox.replaceChildren();
+    if (result.blankPositions > 0) {
+      model.windowBox.append(element("span", "empty", `${result.blankPositions} empty \u2192 `));
+    }
+    for (const character of result.visibleText) {
+      model.windowBox.append(character === " " ? element("span", "space", "\u2423") : document.createTextNode(character));
+    }
+    model.noteBox.textContent = result.unknownCharacters.length
+      ? `Never saw these in its books, so it ignores them: ${result.unknownCharacters.join(" ")}`
+      : "";
+
+    topPredictions(model, result.probabilities).forEach((prediction, i) => {
+      const row = model.rows[i];
+      row.letter.textContent = showCharacter(prediction.character);
+      row.letter.dataset.character = prediction.character;
+      row.letter.title = prediction.character === " " ? "a space" : prediction.character;
+      row.letter.setAttribute("aria-label", `Add ${prediction.character === " " ? "a space" : prediction.character}`);
+      row.fill.style.width = `${(prediction.probability * 100).toFixed(1)}%`;
+      row.percent.textContent = `${(prediction.probability * 100).toFixed(1)}%`;
+    });
+  }
+}
+
+// ---- Text generation -------------------------------------------------------
+
+function describeTemperature() {
+  const value = Number(temperatureSlider.value);
+  document.getElementById("temperatureValue").textContent = value.toFixed(1);
+  document.getElementById("temperatureWord").textContent =
+    value === 0 ? "(always the likeliest letter)" : value < 0.6 ? "(cautious)" : value <= 1.0 ? "(balanced)" : "(wild)";
+}
+
+function keepWriting() {
+  if (writingTimer) {            // pressing again stops it
+    clearInterval(writingTimer);
+    writingTimer = null;
+    writeButton.textContent = "Keep writing";
+    return;
+  }
+  const model = models[Number(writerSelect.value)];
+  const temperature = Number(temperatureSlider.value);
+  const start = currentText();
+  let text = start;
+  const typed = element("span", "typed", start);
+  const made = element("span", "made");
+  outputBox.replaceChildren(typed, made);
+  writeButton.textContent = "Stop";
+  writingTimer = setInterval(() => {
+    const next = sampleNextCharacter(model, text, temperature);
+    text += next;
+    made.textContent += next;
+    if (text.length - start.length >= GENERATED_LENGTH) keepWriting();
+  }, 18);
+}
+
+// ---- Start-up --------------------------------------------------------------
+
+function describe() {
+  const best = models.reduce((a, b) => (a.entry.validation_accuracy >= b.entry.validation_accuracy ? a : b));
+  const widest = models.reduce((a, b) => (a.C >= b.C ? a : b));
+  const largest = models.reduce((a, b) => (a.entry.parameters >= b.entry.parameters ? a : b));
+  const books = best.entry.books.map((book) => BOOK_TITLES[book] || book);
+  const bookCount = books.length === 1 ? "one book" : `${books.length} books`;
+  const characters = Math.round(best.entry.training_characters / 1000).toLocaleString();
+
+  const lede = document.getElementById("lede");
+  lede.replaceChildren(
+    "A tiny neural network that read ", element("strong", "", bookCount),
+    " and learned one trick: guessing the next letter. It runs entirely in your browser."
+  );
+
+  const about = document.getElementById("about");
+  const paragraph = (...parts) => { const p = element("p"); p.append(...parts); return p; };
+  about.replaceChildren(
+    paragraph(element("strong", "", "What this is. "),
+      `Each model is a neural network with one hidden layer of ${best.H} neurons. The largest has ` +
+      `${largest.entry.parameters.toLocaleString()} adjustable numbers; the models behind today's chatbots have ` +
+      `billions. It started with random numbers and was trained on a laptop, by being shown ` +
+      `${characters} thousand characters of text and nudged a little whenever it guessed the next one wrong.`),
+    paragraph(element("strong", "", "What it read. "), books.join(", ") + ". Nothing else, ever."),
+    paragraph(element("strong", "", "What it knows. "),
+      `Which letters tend to follow which, in ${books.length === 1 ? "that book" : "those books"}. ` + "It has no idea what a word is, let alone what one means. " +
+      `On text it had never seen, the best version picks the right next letter ${Math.round(best.entry.validation_accuracy * 100)}% of the time.`),
+    widest === best
+      ? paragraph(element("strong", "", "Does seeing more help? "),
+          `Compare the cards. Here the model that sees the most characters is also the most accurate, but only just: ` +
+          `it treats every position separately, so most of what it sees far back goes to waste.`)
+      : paragraph(element("strong", "", "Why more is not better. "),
+          `Compare the cards. The model that sees ${widest.C} characters is less accurate than the one that sees ${best.C}: ` +
+          `it has more numbers to adjust than its text can pin down, so it starts memorising its books instead of learning English.`),
+    paragraph(element("strong", "", "Privacy. "), "Nothing you type leaves this page.")
+  );
+}
+
+async function start() {
+  try {
+    const entries = await (await fetch("models/models.json")).json();
+    models = await Promise.all(entries.map(async (entry) => {
+      const response = await fetch(`models/${entry.file}`);
+      if (!response.ok) throw new Error(`could not load ${entry.file}`);
+      return buildModel(entry, await response.arrayBuffer());
+    }));
+  } catch (problem) {
+    document.getElementById("lede").textContent = "";
+    cardsBox.replaceChildren(element("div", "error",
+      `The model files could not be loaded (${problem.message}). If you opened this file directly from a folder, ` +
+      `it needs to be served instead: run "python -m http.server" in the docs folder and open http://localhost:8000`));
+    return;
+  }
+
+  buildCards();
+  describe();
+
+  let bestIndex = 0;
+  models.forEach((model, index) => {
+    writerSelect.append(new Option(`Sees ${model.C} characters`, index));
+    if (model.entry.validation_accuracy > models[bestIndex].entry.validation_accuracy) bestIndex = index;
+  });
+  writerSelect.value = bestIndex;
+
+  const examplesBox = document.getElementById("examples");
+  for (const example of EXAMPLES) {
+    const chip = element("button", "chip", example);
+    chip.type = "button";
+    chip.addEventListener("click", () => { promptBox.value = example; update(); promptBox.focus(); });
+    examplesBox.append(chip);
+  }
+
+  promptBox.addEventListener("input", update);
+  temperatureSlider.addEventListener("input", describeTemperature);
+  writeButton.addEventListener("click", keepWriting);
+  describeTemperature();
+  update();
+}
+
+start();
+</script>
+</body>
+</html>
