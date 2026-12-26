@@ -144,6 +144,7 @@
   .about { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--soft); font-size: 0.95rem; }
   .about p { max-width: 68ch; margin: 0 0 12px; }
   .about strong { color: var(--ink); font-weight: 600; }
+  .about a { color: var(--accent); }
   .error { padding: 14px 16px; border: 2px solid var(--accent); border-radius: 10px; background: var(--card); }
 </style>
 </head>
@@ -335,6 +336,8 @@ function describe() {
     " and learned one trick: guessing the next letter. It runs entirely in your browser."
   );
 
+  const repositoryLink = element("a", "", "The code, the books and the full explanation are on GitHub");
+  repositoryLink.href = "https://github.com/FunLaoghaire/not-so-large-language-model";
   const about = document.getElementById("about");
   const paragraph = (...parts) => { const p = element("p"); p.append(...parts); return p; };
   about.replaceChildren(
@@ -354,7 +357,8 @@ function describe() {
       : paragraph(element("strong", "", "Why more is not better. "),
           `Compare the cards. The model that sees ${widest.C} characters is less accurate than the one that sees ${best.C}: ` +
           `it has more numbers to adjust than its text can pin down, so it starts memorising its books instead of learning English.`),
-    paragraph(element("strong", "", "Privacy. "), "Nothing you type leaves this page.")
+    paragraph(element("strong", "", "Privacy. "), "Nothing you type leaves this page."),
+    paragraph(element("strong", "", "How it was made. "), repositoryLink, ".")
   );
 }
 

@@ -1,4 +1,8 @@
-# A tiny neural network that predicts the next character
+# Roger's Not-So-Large Language Model
+
+**Try it in your browser: <https://funlaoghaire.github.io/not-so-large-language-model/>**
+
+A tiny neural network that predicts the next character.
 
 This project trains a very small neural network on one novel
 (*Alice's Adventures in Wonderland*) to do one thing: look at the last few
@@ -8,7 +12,7 @@ It exists to be understood, not to be good. Everything is in one Python file,
 [char_model.py](char_model.py), written to be read from top to bottom.
 
 All numbers quoted in this README are real results from running the program
-on this laptop with the default settings. Your timings will vary a little;
+on a Dell XPS 13 laptop (Intel i7-10510U, no graphics card) with the default settings. Your timings will vary a little;
 losses and accuracies should match closely because the random seed is fixed.
 
 ## Contents
@@ -33,6 +37,27 @@ data/alice.txt         the training text, exactly as downloaded
 models/                one .pt file per trained model
 results/experiments.csv     one row per training run
 results/epoch_history.csv   one row per epoch of every run
+docs/                  the web page (see below)
+```
+
+### The web page
+
+`docs/` holds a static page that runs the trained models in the browser, with
+no server. It is separate from the main program and not needed to learn from it.
+
+```
+docs/index.html          the page
+docs/model.js            the network's forward pass, in plain JavaScript
+docs/export_weights.py   copies trained models into a form the page can read
+docs/models/             the exported weights
+```
+
+To put different models on the page, then preview it locally:
+
+```powershell
+python docs/export_weights.py --hidden 256 --tag sixbooks
+cd docs
+python -m http.server 8000        # then open http://localhost:8000
 ```
 
 ---
@@ -54,7 +79,7 @@ results/epoch_history.csv   one row per epoch of every run
 ### PyTorch (CPU version)
 
 ```powershell
-cd C:\ClaudeLocal\LLM_Learning
+cd path\to\not-so-large-language-model
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
@@ -65,8 +90,7 @@ download than the default build with graphics-card support. Check it worked:
 python -c "import torch; print(torch.__version__)"
 ```
 
-This laptop already has Python 3.13.7 and PyTorch 2.14.0 (CPU) installed, so
-you can skip straight to the quick start.
+The results in this README were produced with Python 3.13.7 and PyTorch 2.14.0.
 
 ### The training text
 
@@ -76,7 +100,7 @@ python char_model.py download
 
 This fetches the plain-text edition of *Alice's Adventures in Wonderland* from
 Project Gutenberg (<https://www.gutenberg.org/ebooks/11>) and saves it,
-unchanged, as `data/alice.txt`. It has already been downloaded here. You can
+unchanged, as `data/alice.txt`. A copy is already included in this repository. You can
 also save the "Plain Text UTF-8" file from that page by hand.
 
 The file is never modified. Cleaning happens in memory each time the program
@@ -86,7 +110,7 @@ runs, so you can always compare the raw file with what the model sees.
 
 ## 2. Quick start
 
-Run these from `C:\ClaudeLocal\LLM_Learning`:
+Run these from the project folder:
 
 ```powershell
 python char_model.py data                 # see how text becomes training examples
@@ -95,7 +119,7 @@ python char_model.py compare              # type a sentence, compare all 4 model
 python char_model.py generate --start "Once upon a time"
 ```
 
-The four models are already trained and saved in `models/`, so `compare`,
+Trained models are included in `models/`, so `compare`,
 `predict`, `generate` and `inspect` work immediately.
 
 ---
